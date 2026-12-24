@@ -7,7 +7,7 @@ import { Avatar, ErrorNote, Loading } from '../ui';
 import { CallRoom, type Peer } from '../call';
 import { Whiteboard, type Board } from '../Whiteboard';
 
-type Info = { title: string; startsAt: number; minutes: number; me: number; people: { id: number; name: string }[]; iceServers: RTCIceServer[] };
+type Info = { title: string; startsAt: number; minutes: number; me: number; people: { id: number; name: string; photo: string | null }[]; iceServers: RTCIceServer[] };
 
 /** Asks for camera and microphone, and carries on with whatever is allowed. */
 async function getMedia() {
@@ -104,8 +104,8 @@ function InCall({ room: roomId, info, local }: { room: string; info: Info; local
       <main className={`mx-auto grid w-full flex-1 content-start gap-4 px-4 pb-28 sm:px-6 ${drawing ? 'max-w-[90rem] lg:grid-cols-[1fr_18rem]' : 'max-w-6xl'}`}>
         {drawing && room && <Whiteboard room={room} board={board} />}
         <ul className={`grid content-start gap-3 ${drawing ? 'grid-cols-2 lg:grid-cols-1' : 'sm:grid-cols-2'}`}>
-          {peers.map((p) => <Tile key={p.id} name={info.people.find((x) => x.id === p.userId)?.name ?? 'Member'} stream={p.stream} video={p.camera} mic={p.mic} note={p.connected ? '' : 'Connecting…'} />)}
-          <Tile name="You" stream={screen ?? local} video={camera || Boolean(screen)} mic={mic} muted mirror={!screen} />
+          {peers.map((p) => <Tile key={p.id} photo={info.people.find((x) => x.id === p.userId)?.photo} name={info.people.find((x) => x.id === p.userId)?.name ?? 'Member'} stream={p.stream} video={p.camera} mic={p.mic} note={p.connected ? '' : 'Connecting…'} />)}
+          <Tile name="You" photo={info.people.find((p) => p.id === info.me)?.photo} stream={screen ?? local} video={camera || Boolean(screen)} mic={mic} muted mirror={!screen} />
         </ul>
       </main>
       <div className="fixed inset-x-0 bottom-0 bg-gray-950/95 px-4 py-4">
@@ -127,13 +127,13 @@ function Control({ label, on, off, disabled, onClick, children }: { label: strin
   return <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className={`flex h-12 w-12 items-center justify-center rounded-full disabled:opacity-40 ${on ? 'bg-brand-600' : off ? 'bg-gray-600' : 'bg-gray-800 hover:bg-gray-700'}`}>{children}</button>;
 }
 
-function Tile({ name, stream, video, mic, muted, mirror, note }: { name: string; stream: MediaStream; video: boolean; mic: boolean; muted?: boolean; mirror?: boolean; note?: string }) {
+function Tile({ name, photo, stream, video, mic, muted, mirror, note }: { name: string; photo?: string | null; stream: MediaStream; video: boolean; mic: boolean; muted?: boolean; mirror?: boolean; note?: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => { if (ref.current) ref.current.srcObject = stream; }, [stream]);
   return (
     <li className="relative aspect-video overflow-hidden rounded-xl bg-gray-900">
       <video ref={ref} autoPlay playsInline muted={muted} className={`h-full w-full object-contain ${video ? '' : 'invisible'} ${mirror ? '-scale-x-100' : ''}`} />
-      {!video && <span className="absolute inset-0 flex items-center justify-center"><Avatar name={name} size="lg" /></span>}
+      {!video && <span className="absolute inset-0 flex items-center justify-center"><Avatar name={name} photo={photo} size="lg" /></span>}
       <span className="absolute bottom-2 left-2 flex items-center gap-1.5 rounded-md bg-black/70 px-2 py-1 text-xs font-medium">{!mic && <MicOff aria-label="Muted" className="h-3.5 w-3.5" />}{name}{note && `, ${note}`}</span>
     </li>
   );

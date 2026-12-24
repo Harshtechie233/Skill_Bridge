@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { useApp } from './state';
+import { usePageTheme } from './theme';
 import { ErrorNote, Loading } from './ui';
 import Layout from './Layout';
 import SignIn from './pages/SignIn';
@@ -31,6 +32,7 @@ const Safety = site('Safety'), Skills = site('Skills'), Questions = site('Questi
 export default function App() {
   const { me, loading, error, refresh } = useApp();
   const { pathname } = useLocation();
+  usePageTheme(Boolean(me), !loading, pathname);
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
 
   if (loading) return <Loading />;

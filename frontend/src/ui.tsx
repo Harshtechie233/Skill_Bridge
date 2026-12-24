@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, Star, X } from 'lucide-react';
 import type { Skill } from './api';
@@ -18,10 +18,13 @@ const AVATAR_COLOURS = [
   'bg-rose-100 text-rose-800', 'bg-violet-100 text-violet-800', 'bg-sky-100 text-sky-800',
 ];
 
-export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) {
+/** Someone's photo, or their initials. `src` is for pages that need no sign-in. */
+export function Avatar({ name, photo, src = photo ? `/api/photos/${photo}` : undefined, size = 'md' }: { name: string; photo?: string | null; src?: string; size?: 'sm' | 'md' | 'lg' }) {
+  const [failed, setFailed] = useState('');
   const initials = name.split(/\s+/).slice(0, 2).map((w) => [...w][0] ?? '').join('').toUpperCase();
   const colour = AVATAR_COLOURS[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % AVATAR_COLOURS.length];
   const sizes = { sm: 'h-8 w-8 text-xs', md: 'h-11 w-11 text-sm', lg: 'h-20 w-20 text-2xl' };
+  if (src && failed !== src) return <img src={src} alt="" onError={() => setFailed(src)} className={`shrink-0 rounded-full object-cover ${sizes[size]}`} />;
   return <span aria-hidden className={`inline-flex shrink-0 items-center justify-center rounded-full font-semibold ${colour} ${sizes[size]}`}>{initials}</span>;
 }
 
@@ -138,7 +141,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   }, []);
   return (
     <dialog ref={ref} aria-labelledby={titleId} onCancel={(e) => { e.preventDefault(); onClose(); }}
-      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl p-0 text-gray-900 shadow-2xl">
+      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl bg-white p-0 text-gray-900 shadow-2xl">
       <div className="flex items-center justify-between gap-4 border-b border-gray-200 px-6 py-4">
         <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
         <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 rounded-lg p-2 text-gray-600 hover:bg-gray-100"><X className="h-5 w-5" /></button>

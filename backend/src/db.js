@@ -241,6 +241,17 @@ CREATE TABLE questions (
   created_at INTEGER NOT NULL,
   handled_at INTEGER
 );
+`, `
+CREATE TABLE photos (
+  key TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+  data BLOB NOT NULL
+);
+ALTER TABLE users ADD COLUMN photo TEXT;
+ALTER TABLE users ADD COLUMN reminders INTEGER NOT NULL DEFAULT 1;
+-- 0: none sent, 1: the day before is done, 2: the hour before is done.
+ALTER TABLE sessions ADD COLUMN reminded INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE classes ADD COLUMN reminded INTEGER NOT NULL DEFAULT 0;
 `];
 
 export function openDb(path = ':memory:') {

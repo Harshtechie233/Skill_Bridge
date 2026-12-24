@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Bell, CalendarDays, CircleDot, Presentation, TrendingUp, Coins, HandHelping, Home, LogOut, MailWarning, MessageSquare, Search, Settings, ShieldCheck, User, Users,
+  Bell, CalendarDays, CircleDot, Presentation, TrendingUp, Coins, HandHelping, Home, LogOut, MailWarning, Moon, MessageSquare, Search, Settings, ShieldCheck, Sun, User, Users,
 } from 'lucide-react';
 import { api, type Me, type Notification } from './api';
 import { useAction, useFetch, useMe } from './state';
+import { setTheme, useTheme } from './theme';
 import { plural, shortTime } from './format';
 import { Avatar, ErrorNote, Logo, Pending } from './ui';
 import { Popover, menuItem } from './Menu';
@@ -112,12 +113,13 @@ function SearchBox() {
 }
 
 function AccountMenu() {
+  const { dark } = useTheme();
   const me = useMe();
   const { error, run } = useAction();
   // A full page load clears everything the last person saw.
   const signOut = () => run(async () => { await api('POST', '/logout'); window.location.assign('/'); });
   return (
-    <Popover label="Your account" closeOnPick button={<Avatar name={me.name} size="sm" />} buttonClass="rounded-full p-1 hover:bg-gray-100" panelClass="absolute right-0 top-12 max-h-[calc(100vh-9rem)] w-64 overflow-y-auto p-2">
+    <Popover label="Your account" closeOnPick button={<Avatar name={me.name} photo={me.photo} size="sm" />} buttonClass="rounded-full p-1 hover:bg-gray-100" panelClass="absolute right-0 top-12 max-h-[calc(100vh-9rem)] w-64 overflow-y-auto p-2">
       {() => (
         <>
           <div className="mb-2 border-b border-gray-200 px-3 pb-3 pt-1">
@@ -129,6 +131,7 @@ function AccountMenu() {
           <div className="my-2 border-y border-gray-200 py-2 lg:hidden">
             {moreLinks(me).map(({ to, label, icon: Icon }) => <Link key={to} to={to} className={menuItem}><Icon aria-hidden className="h-4 w-4" />{label}</Link>)}
           </div>
+          <button type="button" onClick={() => setTheme(dark ? 'light' : 'dark')} className={menuItem}>{dark ? <Sun aria-hidden className="h-4 w-4" /> : <Moon aria-hidden className="h-4 w-4" />}{dark ? 'Light mode' : 'Dark mode'}</button>
           <button type="button" onClick={(e) => { e.stopPropagation(); signOut(); }} className={menuItem}><LogOut aria-hidden className="h-4 w-4" />Sign out</button>
           <ErrorNote>{error}</ErrorNote>
           <div className="mt-2 border-t border-gray-200 px-3 pb-1 pt-3 text-xs text-gray-600 lg:hidden"><LegalLinks /></div>

@@ -11,6 +11,8 @@ import { compose, consoleMailer } from './mail.js';
 import { adminRoutes } from './admin-routes.js';
 import { contactRoute, linkColleges } from './community.js';
 import { AI_LIMIT, SEAT_LIMIT, featureRoutes, passportRoute } from './features.js';
+import { calendarRoutes } from './calendar.js';
+import { passportPhotoRoute, photoParser, photoRoutes, removePhoto } from './photos.js';
 import { MINUTES, WELCOME_CREDITS, creditsFor, sessionService } from './sessions.js';
 
 const PAGE = 24;
@@ -115,7 +117,7 @@ export function createApp(db, {
 
   function me(userId) {
     const { admin, ...user } = db.prepare(`SELECT u.id, u.email, u.name, u.college, u.bio, u.availability, u.is_admin AS admin,
-      u.verified_at IS NOT NULL AS verified, u.email_updates AS emailUpdates, u.instant_help AS instantHelp, u.passport,
+      u.verified_at IS NOT NULL AS verified, u.email_updates AS emailUpdates, u.instant_help AS instantHelp, u.reminders, u.passport, u.photo,
       c.name AS verifiedCollege, ${RATING}
       FROM users u LEFT JOIN colleges c ON c.id = u.college_id WHERE u.id = ?`).get(userId);
     const held = db.prepare(`SELECT COALESCE(SUM(credits), 0) AS n FROM sessions
@@ -133,7 +135,7 @@ export function createApp(db, {
   }
 
   function requireUser(userId) {
-    const user = db.prepare(`SELECT id, name, ${ACTIVE} AS active FROM users WHERE id = ?`).get(userId);
+    const user = db.prepare(`SELECT id, name, photo, ${ACTIVE} AS active FROM users WHERE id = ?`).get(userId);
     if (!user) throw new HttpError(404, 'Student not found');
     return user;
   }
@@ -161,6 +163,7 @@ export function createApp(db, {
 
   // ---- API ----
   const api = express.Router();
+  api.use('/me/photo', photoParser);
   api.use(express.json({ limit: '50kb' }));
   api.use((req, _res, next) => {
     // Other sites can't send JSON with our cookie without a CORS preflight, which we never allow.
@@ -190,6 +193,7 @@ export function createApp(db, {
   };
 
   passportRoute(api, { db });
+  passportPhotoRoute(api, { db });
   contactRoute(api, { db, now, limiter: questionsSent, sendQuestion: (q) => {
     if (supportEmail) email({ name: 'SkillBridge team', email: supportEmail }, 'A question from the website', `${q.name} (${q.email}) wrote: ${q.message}`, 'Open admin', '/admin', 'Sent from the Contact page.');
   } });
@@ -308,6 +312,8 @@ export function createApp(db, {
   });
 
   api.get('/me', (req, res) => res.json(me(req.userId)));
+  photoRoutes(api, { db, me });
+  calendarRoutes(api, { db, now, appUrl });
 
   api.put('/me', (req, res) => {
     const b = req.body;
@@ -337,7 +343,7 @@ export function createApp(db, {
   });
 
   api.put('/me/preferences', (req, res) => {
-    for (const [field, column] of [['emailUpdates', 'email_updates'], ['instantHelp', 'instant_help']]) {
+    for (const [field, column] of [['emailUpdates', 'email_updates'], ['instantHelp', 'instant_help'], ['reminders', 'reminders']]) {
       if (typeof req.body[field] === 'boolean') db.prepare(`UPDATE users SET ${column} = ? WHERE id = ?`).run(req.body[field] ? 1 : 0, req.userId);
     }
     res.json(me(req.userId));
@@ -384,8 +390,9 @@ export function createApp(db, {
   api.get('/me/export', (req, res) => {
     const all = (sql) => db.prepare(sql).all({ me: req.userId });
     const { adminTasks: _, unreadMessages: __, unreadNotifications: ___, ...profile } = me(req.userId);
+    const photo = db.prepare('SELECT data FROM photos WHERE user_id = ?').get(req.userId);
     res.attachment('skillbridge-data.json').json({
-      profile,
+      profile: { ...profile, photo: photo ? `data:image/jpeg;base64,${Buffer.from(photo.data).toString('base64')}` : null },
       requests: all('SELECT title, details, minutes, status, created_at FROM requests WHERE user_id = :me'),
       sessions: all(`SELECT k.name AS skill, s.learner_id = :me AS learning, s.starts_at, s.minutes, s.credits, s.place, s.note, s.status
         FROM sessions s JOIN skills k ON k.id = s.skill_id WHERE s.learner_id = :me OR s.teacher_id = :me`),
@@ -402,6 +409,7 @@ export function createApp(db, {
     await confirmPassword(req, req.body.password);
     tx(db, () => {
       sessions.endAll(req.userId);
+      removePhoto(db, req.userId);
       db.prepare(`UPDATE users SET email = ?, password = '', name = 'Deleted account', college = '', bio = '', availability = '',
         verified_at = NULL, is_admin = 0, college_id = NULL, passport = NULL, deleted_at = ? WHERE id = ?`).run(`deleted-${req.userId}@deleted.invalid`, now(), req.userId);
       for (const sql of ['user_skills WHERE user_id = :me', 'notifications WHERE user_id = :me', 'email_tokens WHERE user_id = :me',
@@ -435,7 +443,7 @@ export function createApp(db, {
     // teachesYou: skills they offer that I want. learnsFromYou: skills I offer that they want.
     const overlap = (theirs, mine) => `(SELECT COUNT(*) FROM user_skills t JOIN user_skills m
       ON m.skill_id = t.skill_id AND m.user_id = :me AND m.kind = '${mine}' WHERE t.user_id = u.id AND t.kind = '${theirs}')`;
-    const rows = db.prepare(`SELECT * FROM (SELECT u.id, u.name, u.college, u.bio, ${RATING},
+    const rows = db.prepare(`SELECT * FROM (SELECT u.id, u.name, u.photo, u.college, u.bio, ${RATING},
         (SELECT name FROM colleges WHERE id = u.college_id) AS verifiedCollege,
         u.college_id IS NOT NULL AND u.college_id = (SELECT college_id FROM users WHERE id = :me) AS sameCollege,
         ${overlap('offer', 'want')} AS teachesYou, ${overlap('want', 'offer')} AS learnsFromYou
@@ -452,7 +460,7 @@ export function createApp(db, {
 
   api.get('/users/:id', (req, res) => {
     const userId = id(req.params.id);
-    const user = db.prepare(`SELECT u.id, u.name, u.college, u.bio, u.availability, u.passport, u.created_at AS joinedAt,
+    const user = db.prepare(`SELECT u.id, u.name, u.photo, u.college, u.bio, u.availability, u.passport, u.created_at AS joinedAt,
         (SELECT name FROM colleges WHERE id = u.college_id) AS verifiedCollege, ${RATING},
         EXISTS (SELECT 1 FROM blocks WHERE blocker_id = :me AND blocked_id = u.id) AS blocked
       FROM users u WHERE u.id = :id AND ${ACTIVE}
@@ -628,7 +636,7 @@ export function createApp(db, {
 
   // ---- Messages ----
   api.get('/conversations', (req, res) => {
-    res.json(db.prepare(`SELECT u.id, u.name, m.body, m.created_at AS createdAt, m.sender_id = :me AS mine,
+    res.json(db.prepare(`SELECT u.id, u.name, u.photo, m.body, m.created_at AS createdAt, m.sender_id = :me AS mine,
         (SELECT COUNT(*) FROM messages x WHERE x.sender_id = u.id AND x.recipient_id = :me AND x.read_at IS NULL) AS unread
       FROM (SELECT CASE WHEN sender_id = :me THEN recipient_id ELSE sender_id END AS other, MAX(id) AS last
         FROM messages WHERE sender_id = :me OR recipient_id = :me GROUP BY other) c
@@ -641,7 +649,7 @@ export function createApp(db, {
     const rows = db.prepare(`SELECT id, sender_id = :me AS mine, body, created_at AS createdAt FROM messages
       WHERE ((sender_id = :me AND recipient_id = :other) OR (sender_id = :other AND recipient_id = :me)) AND id < :before
       ORDER BY id DESC LIMIT ${MESSAGE_PAGE + 1}`).all({ me: req.userId, other: other.id, before });
-    res.json({ user: { id: other.id, name: other.name }, canSend: canContact(req.userId, other.id), messages: rows.slice(0, MESSAGE_PAGE).reverse(), more: rows.length > MESSAGE_PAGE });
+    res.json({ user: { id: other.id, name: other.name, photo: other.photo }, canSend: canContact(req.userId, other.id), messages: rows.slice(0, MESSAGE_PAGE).reverse(), more: rows.length > MESSAGE_PAGE });
   });
 
   api.post('/messages/:id/read', (req, res) => {
@@ -694,7 +702,7 @@ export function createApp(db, {
     res.status(status).json({ error: message });
   });
 
-  app.locals.settle = () => sessions.settle();
+  app.locals.settle = () => { sessions.settle(); sessions.remind(); };
   app.locals.closeStreams = () => { for (const userId of streams.keys()) closeStreams(userId); };
   return app;
 }

@@ -88,6 +88,7 @@ function SessionCard({ session: s, open, now, ai }: { session: Session; open: (d
         {s.status === 'completed' && !s.reviewed && <button className="btn-primary" onClick={() => open({ kind: 'review', session: s })}>Leave a review</button>}
         {ai && ['accepted', 'completed'].includes(s.status) && <button className="btn-plain" onClick={() => open({ kind: 'helper', session: s })}>AI helper</button>}
         {!s.classId && (s.status === 'pending' || (s.status === 'accepted' && !started)) && <button className="btn-plain" onClick={() => open({ kind: 'move', session: s })}>Suggest another time</button>}
+        {s.status === 'accepted' && !started && <a href={`/api/sessions/${s.id}/calendar`} download className="btn-plain">Add to calendar</a>}
         <Link to={`/messages/${s.otherId}`} className="btn-plain">Message</Link>
         {s.status === 'pending' && !s.proposedByMe && <button className="btn-danger" disabled={busy} onClick={() => act('decline', 'Session declined')}>Decline</button>}
         {((s.status === 'pending' && Boolean(s.proposedByMe)) || (s.status === 'accepted' && !started)) && (

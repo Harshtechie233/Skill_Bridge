@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { Plus, X } from 'lucide-react';
 import { api, findSkill, type Level, type Me, type SkillList } from '../api';
 import { useAction, useApp, useFetch, useMe } from '../state';
-import { ErrorNote, Field, PageTitle } from '../ui';
+import { Avatar, ErrorNote, Field, PageTitle } from '../ui';
+import { squarePhoto } from '../photo';
 import { SkillInput } from '../SkillInput';
 import { Account } from './Account';
 
@@ -46,6 +47,7 @@ function ProfileForm() {
 
   return (
     <div className="space-y-6">
+        <PhotoPicker />
         <SkillEditor title="Skills you can teach" list={skills.data} value={offers} onChange={change(setOffers)} other={wants} />
         <SkillEditor title="Skills you want to learn" list={skills.data} value={wants} onChange={change(setWants)} other={offers} />
         <form id="profile" onSubmit={submit}>
@@ -67,6 +69,30 @@ function ProfileForm() {
           </div>
         </div>
     </div>
+  );
+}
+
+function PhotoPicker() {
+  const me = useMe();
+  const { setMe } = useApp();
+  const { busy, error, run } = useAction();
+  const input = useRef<HTMLInputElement>(null);
+  const upload = (file: File) => run(async () => setMe(await api<Me>('PUT', '/me/photo', { photo: await squarePhoto(file) })), 'Photo saved');
+  const remove = () => run(async () => setMe(await api<Me>('POST', '/me/photo/remove')), 'Photo removed');
+  return (
+    <section className="card space-y-4">
+      <div className="flex flex-wrap items-center gap-5">
+        <Avatar name={me.name} photo={me.photo} size="lg" />
+        <div className="min-w-0 flex-1 basis-60"><h2 className="text-lg font-semibold">Your photo</h2><p className="mt-1 text-sm text-gray-600">Helps people recognise you. Members see it, and so does anyone with your passport link. The middle of the picture is used.</p></div>
+        <div className="flex flex-wrap gap-2">
+          <input ref={input} type="file" accept="image/*" aria-label="Choose a photo" tabIndex={-1} className="sr-only"
+            onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) upload(file); }} />
+          <button type="button" className="btn-plain" disabled={busy} onClick={() => input.current?.click()}>{me.photo ? 'Change photo' : 'Add a photo'}</button>
+          {me.photo && <button type="button" className="btn-danger" disabled={busy} onClick={remove}>Remove</button>}
+        </div>
+      </div>
+      <ErrorNote>{error}</ErrorNote>
+    </section>
   );
 }
 

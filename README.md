@@ -4,7 +4,7 @@ A peer-to-peer skill exchange for students. Teach what you know, earn credits, a
 
 ## What it does
 
-- **Profiles:** list the skills you can teach and the ones you want to learn, each with a level.
+- **Profiles:** add a photo and list the skills you can teach and the ones you want to learn, each with a level.
 - **Matching:** people who can teach what you want, and want what you teach, come first.
 - **Skill circles:** when no direct swap exists, finds 3 or 4 people who can each teach the next one.
 - **Instant help:** asks everyone online who teaches a skill. The first to accept starts a 30-minute call.
@@ -15,10 +15,12 @@ A peer-to-peer skill exchange for students. Teach what you know, earn credits, a
 - **AI session helper:** session plans, recaps and practice questions, written by Claude.
 - **Credits:** new members get 4. One credit is 30 minutes of someone's time.
 - **Help requests:** post what you're stuck on and let others offer a time.
-- **Scheduling:** book, accept, decline, reschedule or cancel. Double bookings are blocked.
+- **Scheduling:** book, accept, decline, reschedule or cancel. Double bookings are blocked. Any confirmed session or class can be added to a calendar app.
+- **Reminders:** a day and an hour before each session, in the app and by email if email is set up.
 - **Messages and notifications:** delivered live.
 - **Reviews:** both people can rate a completed session.
 - **Accounts:** email confirmation, password reset, email updates, data download and account deletion.
+- **Dark mode:** follows the device, or choose light or dark.
 - **Safety:** block or report anyone. Admins handle reports, settle disputed sessions, remove reviews and suspend accounts.
 
 ### How credits move

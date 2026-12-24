@@ -96,7 +96,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       {children}
       <div role="status" className={`pointer-events-none fixed inset-x-4 z-50 flex justify-center ${window.location.pathname.startsWith('/call/') ? 'bottom-28' : 'bottom-20 lg:bottom-6'}`}>
         {message && (
-          <p className="flex items-center gap-2 rounded-lg bg-gray-900 px-4 py-3 text-sm font-medium text-white shadow-lg">
+          <p className="flex items-center gap-2 rounded-lg bg-gray-900 dark:bg-gray-200 px-4 py-3 text-sm font-medium text-white shadow-lg">
             <CheckCircle2 aria-hidden className="h-5 w-5 shrink-0 text-green-400" />{message.text}
           </p>
         )}

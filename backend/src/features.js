@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { tx } from './db.js';
 import { HttpError, id, oneOf, text } from './util.js';
-import { scarceSkill } from './sessions.js';
+import { reminderStage, scarceSkill } from './sessions.js';
 
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
@@ -15,6 +15,7 @@ const CALL_PEOPLE = 6;
 export function featureRoutes(api, ctx) {
   const { db, now, sessions, notify, push, isOnline, requireContact, canContact, findSkillId, ai, iceServers, wrap } = ctx;
   const nameOf = (userId) => db.prepare('SELECT name FROM users WHERE id = ?').get(userId).name;
+  const personOf = (userId) => db.prepare('SELECT id, name, photo FROM users WHERE id = ?').get(userId);
   const has = (userId, skillId, kind) => db.prepare('SELECT 1 FROM user_skills WHERE user_id = ? AND skill_id = ? AND kind = ?').get(userId, skillId, kind);
   const blocked = `EXISTS (SELECT 1 FROM blocks WHERE (blocker_id = :me AND blocked_id = u.id) OR (blocker_id = u.id AND blocked_id = :me))`;
   const active = 'u.suspended_at IS NULL AND u.deleted_at IS NULL';
@@ -59,7 +60,7 @@ export function featureRoutes(api, ctx) {
   }
   const key = (ids) => [...ids].sort((a, b) => a - b).join();
   const allGetAlong = (people) => people.every((a, i) => people.slice(i + 1).every((b) => canContact(a, b)));
-  const describe = ({ userId, skillId }) => ({ userId, name: nameOf(userId), skillId, skill: db.prepare('SELECT name FROM skills WHERE id = ?').get(skillId).name });
+  const describe = ({ userId, skillId }) => ({ userId, name: nameOf(userId), photo: personOf(userId).photo, skillId, skill: db.prepare('SELECT name FROM skills WHERE id = ?').get(skillId).name });
 
   api.get('/circles', (req, res) => {
     const mine = db.prepare(`SELECT c.id, c.status FROM circles c JOIN circle_members m ON m.circle_id = c.id
@@ -207,8 +208,8 @@ export function featureRoutes(api, ctx) {
     sessions.checkTime(b.startsAt);
     const created = tx(db, () => {
       sessions.checkClash([req.userId], b.startsAt, b.minutes, 0, req.userId);
-      return db.prepare(`INSERT INTO classes (teacher_id, skill_id, title, details, starts_at, minutes, seats, place, status, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?)`).run(req.userId, b.skillId, title, details, b.startsAt, b.minutes, b.seats, place, now());
+      return db.prepare(`INSERT INTO classes (teacher_id, skill_id, title, details, starts_at, minutes, seats, place, status, created_at, reminded)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)`).run(req.userId, b.skillId, title, details, b.startsAt, b.minutes, b.seats, place, now(), reminderStage(b.startsAt - now()));
     });
     res.status(201).json({ id: Number(created.lastInsertRowid) });
   });
@@ -277,7 +278,7 @@ export function featureRoutes(api, ctx) {
   }
   api.get('/rooms/:room', (req, res) => {
     const { people, ...info } = room(req.params.room, req.userId);
-    res.json({ ...info, me: req.userId, people: people.map((p) => ({ id: p, name: nameOf(p) })), iceServers });
+    res.json({ ...info, me: req.userId, people: people.map(personOf), iceServers });
   });
   api.post('/rooms/:room/signal', (req, res) => {
     const { people } = room(req.params.room, req.userId);
@@ -331,7 +332,7 @@ export function featureRoutes(api, ctx) {
 /** The public passport page. Needs no sign-in, so it shows only what its owner chose to publish. */
 export function passportRoute(api, { db }) {
   api.get('/passport/:slug', (req, res) => {
-    const u = db.prepare(`SELECT u.id, u.name, u.bio, u.created_at AS joinedAt, c.name AS college,
+    const u = db.prepare(`SELECT u.id, u.name, u.photo, u.bio, u.created_at AS joinedAt, c.name AS college,
         (SELECT ROUND(AVG(rating), 1) FROM reviews WHERE subject_id = u.id) AS rating, (SELECT COUNT(*) FROM reviews WHERE subject_id = u.id) AS reviewCount
       FROM users u LEFT JOIN colleges c ON c.id = u.college_id WHERE u.passport = ? AND u.suspended_at IS NULL AND u.deleted_at IS NULL`).get(req.params.slug);
     if (!u) throw new HttpError(404, 'This passport is private or no longer exists');

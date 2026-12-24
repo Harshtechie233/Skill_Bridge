@@ -8,7 +8,9 @@ type SkillLists = { offers: Skill[]; wants: Skill[] };
 export type Me = Reputation & SkillLists & {
   id: number; email: string; name: string; college: string; bio: string; availability: string;
   credits: number; held: number; unreadMessages: number; unreadNotifications: number;
-  verified: number; emailUpdates: number; instantHelp: number;
+  verified: number; emailUpdates: number; instantHelp: number; reminders: number;
+  /** The last part of the photo's address. Changes with every new photo. */
+  photo: string | null;
   /** The last part of the public passport address, or null while it is private. */
   passport: string | null;
   /** Set when the confirmed email belongs to a college we know. */
@@ -17,7 +19,7 @@ export type Me = Reputation & SkillLists & {
   adminTasks: number | null;
 };
 export type Person = Reputation & SkillLists & {
-  id: number; name: string; college: string; bio: string; teachesYou: number; learnsFromYou: number;
+  id: number; name: string; photo: string | null; college: string; bio: string; teachesYou: number; learnsFromYou: number;
   verifiedCollege: string | null; sameCollege: number | null;
 };
 export type Review = {
@@ -25,7 +27,7 @@ export type Review = {
   reviewerId: number; reviewerName: string; skill: string; asTeacher: number;
 };
 export type Profile = Reputation & SkillLists & {
-  id: number; name: string; college: string; bio: string; availability: string; joinedAt: number; blocked: number; reviews: Review[];
+  id: number; name: string; photo: string | null; college: string; bio: string; availability: string; joinedAt: number; blocked: number; reviews: Review[];
   passport: string | null; verifiedCollege: string | null;
 };
 export type HelpRequest = Reputation & {
@@ -43,14 +45,14 @@ export type LedgerEntry = {
   id: number; amount: number; kind: 'welcome' | 'spent' | 'refund' | 'earned' | 'bonus'; createdAt: number;
   skill: string | null; otherName: string | null;
 };
-export type Conversation = { id: number; name: string; body: string; createdAt: number; mine: number; unread: number };
+export type Conversation = { id: number; name: string; photo: string | null; body: string; createdAt: number; mine: number; unread: number };
 export type Message = { id: number; mine: number; body: string; createdAt: number };
 export type Notification = { id: number; body: string; link: string; createdAt: number; read: number };
 
 export type Config = {
   supportEmail: string; sendsEmail: boolean; ai: boolean; aiLimit: number; seatLimit: number;
 };
-export type CircleMember = { userId: number; name: string; skillId: number; skill: string; accepted?: number };
+export type CircleMember = { userId: number; name: string; photo: string | null; skillId: number; skill: string; accepted?: number };
 export type Circles = { mine: { id: number; status: 'open' | 'active'; members: CircleMember[] }[]; suggestions: CircleMember[][] };
 export type Instant = {
   mine: { id: number; topic: string; skill: string; endsAt: number } | null;
@@ -63,7 +65,7 @@ export type GroupClass = {
 };
 export type Demand = { id: number; name: string; category: string; wanted: number; taught: number; mine: number; bonus: boolean };
 export type Passport = {
-  name: string; bio: string; joinedAt: number; college: string | null; rating: number | null; reviewCount: number; learners: number;
+  name: string; photo: string | null; bio: string; joinedAt: number; college: string | null; rating: number | null; reviewCount: number; learners: number;
   skills: { name: string; sessions: number; learners: number; minutes: number }[];
   reviews: { id: number; rating: number; comment: string; skill: string; createdAt: number }[];
 };
@@ -83,7 +85,7 @@ export type Dispute = {
   id: number; startsAt: number; minutes: number; credits: number; skill: string;
   learnerId: number; learnerName: string; teacherId: number; teacherName: string;
 };
-export type Account = { id: number; name: string; email: string; createdAt: number; verified: number; suspended: number; isAdmin: number };
+export type Account = { photo: string | null; id: number; name: string; email: string; createdAt: number; verified: number; suspended: number; isAdmin: number };
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {

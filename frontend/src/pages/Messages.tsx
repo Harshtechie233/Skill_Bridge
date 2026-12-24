@@ -19,7 +19,7 @@ export default function Messages() {
             {data.map((c) => (
               <li key={c.id} className="border-b border-gray-100 last:border-0">
                 <Link to={`/messages/${c.id}`} aria-current={String(c.id) === id ? 'page' : undefined} className={`flex items-center gap-3 px-3 py-3 ${String(c.id) === id ? 'bg-brand-50' : 'hover:bg-gray-50'}`}>
-                  <Avatar name={c.name} size="sm" />
+                  <Avatar name={c.name} photo={c.photo} size="sm" />
                   <span className="min-w-0 flex-1">
                     <span className="flex justify-between gap-2"><span className="truncate text-sm font-semibold">{c.name}</span><span className="shrink-0 text-xs text-gray-600">{shortTime(c.createdAt)}</span></span>
                     <span className={`block truncate text-sm ${c.unread ? 'font-semibold text-gray-900' : 'text-gray-600'}`}>{c.mine ? 'You: ' : ''}{c.body}</span>
@@ -36,7 +36,7 @@ export default function Messages() {
   );
 }
 
-type Page = { user: { id: number; name: string }; canSend: boolean; messages: Message[]; more: boolean };
+type Page = { user: { id: number; name: string; photo: string | null }; canSend: boolean; messages: Message[]; more: boolean };
 
 function Thread({ id }: { id: string }) {
   const path = `/messages/${encodeURIComponent(id)}`;
@@ -84,7 +84,7 @@ function Thread({ id }: { id: string }) {
     <section aria-label={`Conversation with ${data.user.name}`} className="flex min-h-0 min-w-0 flex-col rounded-xl border border-gray-200 bg-white shadow-card">
       <header className="flex items-center gap-3 border-b border-gray-200 px-4 py-3">
         <Link to="/messages" aria-label="All messages" className="rounded p-1 hover:bg-gray-100 md:hidden"><ArrowLeft className="h-5 w-5" /></Link>
-        <Avatar name={data.user.name} size="sm" /><PersonLink {...data.user} />
+        <Avatar name={data.user.name} photo={data.user.photo} size="sm" /><PersonLink id={data.user.id} name={data.user.name} />
       </header>
       <div ref={scroller} className="min-h-0 flex-1 space-y-2 overflow-y-auto p-4" role="log" aria-live="polite">
         {more && <div className="text-center"><button className="btn-plain" onClick={loadOlder}>Show older messages</button></div>}
@@ -94,7 +94,7 @@ function Thread({ id }: { id: string }) {
           <div key={m.id} className={`flex ${m.mine ? 'justify-end' : ''}`}>
             <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 ${m.mine ? 'bg-brand-600 text-white' : 'bg-gray-100'}`}>
               <p className="whitespace-pre-line break-words">{m.body}</p>
-              <p className={`text-right text-xs ${m.mine ? 'text-brand-100' : 'text-gray-600'}`}>{shortTime(m.createdAt)}</p>
+              <p className={`text-right text-xs ${m.mine ? 'text-white/90' : 'text-gray-600'}`}>{shortTime(m.createdAt)}</p>
             </div>
           </div>
         ))}

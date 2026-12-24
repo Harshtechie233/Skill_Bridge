@@ -57,7 +57,7 @@ export function PersonCard({ person }: { person: Person }) {
   return (
     <Link to={`/people/${person.id}`} className="card-link flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        <Avatar name={person.name} />
+        <Avatar name={person.name} photo={person.photo} />
         <div className="min-w-0">
           <p className="truncate font-semibold">{person.name}</p>
           {(person.verifiedCollege || person.college) && <p className="flex items-center gap-1 text-sm text-gray-600">{person.verifiedCollege && <BadgeCheck aria-label="Confirmed college" className="h-4 w-4 shrink-0 text-brand-600" />}<span className="truncate">{person.verifiedCollege ?? person.college}</span></p>}

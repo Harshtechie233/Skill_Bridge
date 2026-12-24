@@ -20,7 +20,7 @@ export default function PassportPage() {
           <>
             <p className="text-sm font-semibold text-brand-700">Skill passport</p>
             <div className="mt-3 flex items-center gap-5">
-              <Avatar name={p.name} size="lg" />
+              <Avatar name={p.name} src={p.photo ? `/api/passport/${slug}/photo/${p.photo}` : undefined} size="lg" />
               <div className="min-w-0"><h1 className="break-words text-3xl font-semibold">{p.name}</h1>
                 {p.college && <p className="mt-1 flex items-center gap-1.5 text-sm text-gray-700"><BadgeCheck aria-hidden className="h-4 w-4 text-brand-600" />{p.college}, college email confirmed</p>}
                 <p className="mt-1 text-sm text-gray-600">Member since {date(p.joinedAt)}</p></div>

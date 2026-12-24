@@ -96,6 +96,7 @@ export const QUESTIONS: [string, [string, string][]][] = [
   ['Sessions', [
     ['Where do sessions happen?', 'In the built-in video call, on another video service, or in person. You choose when you book.'],
     ['What if the other person doesn’t turn up?', 'Report the problem from the session. The credits stay on hold until you’re refunded or an admin settles it.'],
+    ['Will I be reminded?', 'Yes, a day before and an hour before. You can also add a session to your phone or computer calendar.'],
     ['Are calls recorded?', 'Not by us.'],
   ]],
   ['Your data', [

@@ -71,7 +71,7 @@ function Circle({ members, badge, children }: { members: CircleMember[]; badge?:
         {members.map((m, i) => (
           <li key={m.userId}>
             <div className="flex items-center gap-3">
-              <Avatar name={m.name} />
+              <Avatar name={m.name} photo={m.photo} />
               <div className="min-w-0"><p className="truncate font-semibold">{m.userId === me.id ? 'You' : <Link to={`/people/${m.userId}`} className="hover:underline">{m.name}</Link>}</p>
                 <p className="text-sm text-gray-600">{m.userId === me.id ? 'teach' : 'teaches'} <strong className="font-semibold text-gray-900">{m.skill}</strong> to {name(members[(i + 1) % members.length]).replace('You', 'you')}</p></div>
             </div>

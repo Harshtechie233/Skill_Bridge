@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { api, type Me } from '../api';
 import { useAction, useApp, useFetch, useMe } from '../state';
+import { setTheme, useTheme, type Theme } from '../theme';
 import { Badge, ErrorNote, Field, Modal, Pending } from '../ui';
 
 function Panel({ title, text, children }: { title: string; text?: ReactNode; children: ReactNode }) {
@@ -13,7 +14,7 @@ function Panel({ title, text, children }: { title: string; text?: ReactNode; chi
 }
 
 export function Account() {
-  return <div className="space-y-6"><EmailForm /><PasswordForm /><Preferences /><PassportPanel /><Blocked /><YourData /></div>;
+  return <div className="space-y-6"><EmailForm /><PasswordForm /><Appearance /><Preferences /><PassportPanel /><Blocked /><YourData /></div>;
 }
 
 function EmailForm() {
@@ -61,6 +62,24 @@ function PasswordForm() {
   );
 }
 
+const THEMES: [Theme, string][] = [['system', 'Match my device'], ['light', 'Light'], ['dark', 'Dark']];
+
+function Appearance() {
+  const { theme } = useTheme();
+  return (
+    <Panel title="Appearance" text="Saved on this device.">
+      <fieldset className="flex flex-wrap gap-x-6 gap-y-3">
+        <legend className="sr-only">Colours</legend>
+        {THEMES.map(([value, label]) => (
+          <label key={value} className="flex items-center gap-2 text-sm font-medium">
+            <input type="radio" name="theme" className="h-4 w-4 accent-brand-600" checked={theme === value} onChange={() => setTheme(value)} />{label}
+          </label>
+        ))}
+      </fieldset>
+    </Panel>
+  );
+}
+
 function Preferences() {
   const me = useMe();
   const { setMe } = useApp();
@@ -72,6 +91,10 @@ function Preferences() {
         <input type="checkbox" className="mt-0.5 h-4 w-4 accent-brand-600" checked={Boolean(me.emailUpdates)} disabled={busy}
           onChange={(e) => save({ emailUpdates: e.target.checked })} />
         <span><span className="font-medium">Email me about sessions and reviews</span><span className="block text-gray-600">When someone books, answers, moves or cancels, or leaves you a review.</span></span>
+      </label>
+      <label className="mt-4 flex items-start gap-3 text-sm">
+        <input type="checkbox" className="mt-0.5 h-4 w-4 accent-brand-600" checked={Boolean(me.reminders)} disabled={busy} onChange={(e) => save({ reminders: e.target.checked })} />
+        <span><span className="font-medium">Remind me before sessions and classes</span><span className="block text-gray-600">A day before and an hour before. By email too, if those are on.</span></span>
       </label>
       <label className="mt-4 flex items-start gap-3 text-sm">
         <input type="checkbox" className="mt-0.5 h-4 w-4 accent-brand-600" checked={Boolean(me.instantHelp)} disabled={busy} onChange={(e) => save({ instantHelp: e.target.checked })} />
@@ -95,13 +118,13 @@ function PassportPanel() {
     <Panel title="Skill passport" text="A public page showing what you've taught here, for your CV or LinkedIn.">
       {me.passport ? (
         <div className="space-y-4">
-          <p className="text-sm text-gray-700">Anyone with this link can see your name, bio, confirmed college, teaching record and reviews, without reviewers' names.</p>
+          <p className="text-sm text-gray-700">Anyone with this link can see your name, photo, bio, confirmed college, teaching record and reviews, without reviewers' names.</p>
           <input readOnly aria-label="Passport link" className="input" value={url} onFocus={(e) => e.target.select()} />
           <div className="flex flex-wrap gap-2"><button className="btn-primary" onClick={copy}>Copy link</button><a href={url} target="_blank" rel="noopener" className="btn-plain">Open</a><button className="btn-danger" disabled={busy} onClick={() => turn(false)}>Make private</button></div>
           <p className="text-sm text-gray-600">Making it private stops the link. Turning it on again gives you a new one.</p>
         </div>
       ) : (
-        <div className="space-y-4"><p className="text-sm text-gray-700">Private. If you turn it on, anyone with the link can see your name, bio, confirmed college, teaching record and reviews.</p>
+        <div className="space-y-4"><p className="text-sm text-gray-700">Private. If you turn it on, anyone with the link can see your name, photo, bio, confirmed college, teaching record and reviews.</p>
           <button className="btn-plain" disabled={busy} onClick={() => turn(true)}>Make public</button></div>
       )}
       <div className="mt-3 empty:hidden"><ErrorNote>{error}</ErrorNote></div>
@@ -152,7 +175,7 @@ function DeleteAccount({ onClose }: { onClose: () => void }) {
     <Modal title="Delete your account?" onClose={onClose}>
       <form onSubmit={submit} className="space-y-5">
         <ul className="list-disc space-y-1.5 pl-5 text-sm leading-6 text-gray-700">
-          <li>Your profile, email and skills are removed. This can't be undone.</li>
+          <li>Your profile, photo, email and skills are removed. This can't be undone.</li>
           <li>Upcoming sessions are cancelled. Sessions you already took are paid to the teacher.</li>
           <li>Your {me.credits} unused credits are lost.</li>
           <li>Messages and reviews stay for the other person, under “Deleted account”.</li>

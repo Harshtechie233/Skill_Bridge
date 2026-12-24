@@ -65,7 +65,7 @@ export function Privacy() {
       <h2>What we keep</h2>
       <ul>
         <li><strong>Your account:</strong> name, email address and a scrambled version of your password that can't be read back.</li>
-        <li><strong>Your profile:</strong> college, bio, availability and skills, if you add them.</li>
+        <li><strong>Your profile:</strong> photo, college, bio, availability and skills, if you add them. Photos are cropped and saved without the place they were taken.</li>
         <li><strong>What you do here:</strong> requests, sessions, credits, messages, reviews, and reports you make or that are made about you.</li>
         <li><strong>Technical details:</strong> your internet address is used for a short time to stop repeated sign-in attempts.</li>
       </ul>
@@ -74,19 +74,19 @@ export function Privacy() {
         <li>Signed-in members can see your profile, reviews and open requests. They never see your email address.</li>
         <li>Messages and session details are shown only to the people in them.</li>
         <li>Admins can see your name, email address, reports and disputed sessions, so they can keep the community safe. The admin area doesn't show private messages.</li>
-        <li>If you make your skill passport public, anyone with its link can see your name, bio, confirmed college, teaching record and reviews. You can turn it off at any time.</li>
+        <li>If you make your skill passport public, anyone with its link can see your name, photo, bio, confirmed college, teaching record and reviews. You can turn it off at any time.</li>
         <li>If your email belongs to a college listed on SkillBridge, members see that college on your profile.</li>
         <li>If you use the AI helper, the skill, level, booking details and what you type are sent to Anthropic, which runs the AI. We don't add your name, email or messages. The other person in the session sees the result.</li>
         <li>In a video call, your picture, sound and drawings go between the people in the call and aren't recorded by us. Their devices can see your internet address, as with most direct calls.</li>
         <li>Our hosting and email providers process data for us. We don't sell your data or show adverts.</li>
       </ul>
       <h2>Cookies</h2>
-      <p>We use one cookie, to keep you signed in. There is no tracking or analytics.</p>
+      <p>We use one cookie, to keep you signed in. Your browser also remembers whether you chose light or dark colours. There is no tracking or analytics.</p>
       <h2>How long we keep it</h2>
-      <p>We keep your data while you have an account. When you delete it, your name, email, password, profile and skills are removed at once. Messages, reviews, requests and session records stay for the other people involved, under the name “Deleted account”. Backups may hold older copies for a limited time.</p>
+      <p>We keep your data while you have an account. When you delete it, your name, email, password, photo, profile and skills are removed at once. Messages, reviews, requests and session records stay for the other people involved, under the name “Deleted account”. Backups may hold older copies for a limited time.</p>
       <p>If you write to us from the Contact page, we keep your name, email and message to reply to you.</p>
       <h2>Your choices</h2>
-      <p>In Settings you can correct your details, download your data, turn off email updates and delete your account. For anything else, or to make a complaint, write to <Contact />.</p>
+      <p>In Settings you can correct your details, download your data, turn off emails and reminders, and delete your account. For anything else, or to make a complaint, write to <Contact />.</p>
     </Document>
   );
 }
@@ -98,6 +98,7 @@ export function Guidelines() {
       <h2>Be respectful</h2>
       <ul>
         <li>No harassment, hate, threats or sexual content.</li>
+        <li>Use a photo of yourself, or none. Admins remove photos that break these rules.</li>
         <li>Give feedback about the session, not the person.</li>
       </ul>
       <h2>Be reliable</h2>

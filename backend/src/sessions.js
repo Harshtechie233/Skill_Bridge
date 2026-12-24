@@ -11,6 +11,10 @@ export const AUTO_COMPLETE_MS = 72 * HOUR;
 
 const MAX_BONUSES = 5;
 
+/** Which reminders are already too late for something this far away: 1 is the day before, 2 is the hour before. */
+export const reminderStage = (startsIn) => (startsIn <= HOUR ? 2 : startsIn <= 24 * HOUR ? 1 : 0);
+const until = (ms) => (ms > 90 * 60000 ? `in ${Math.round(ms / HOUR)} hours` : ms > 50 * 60000 ? 'in about an hour' : `in ${Math.max(1, Math.round(ms / 60000))} minutes`);
+
 /** A skill many people want and few teach. */
 export function scarceSkill(db, skillId) {
   const { wanted, taught } = db.prepare(`SELECT COALESCE(SUM(us.kind = 'want'), 0) AS wanted, COALESCE(SUM(us.kind = 'offer'), 0) AS taught
@@ -120,6 +124,8 @@ export function sessionService(db, { now, notify }) {
       }
       entry(s.learner_id, -s.credits, 'spent', s.id);
       setStatus(s.id, 'accepted');
+      // Booked at short notice: a reminder straight after accepting would only be noise.
+      db.prepare('UPDATE sessions SET reminded = ? WHERE id = ?').run(reminderStage(s.starts_at - now()), s.id);
       return 'accepted your session';
     },
 
@@ -219,9 +225,9 @@ export function sessionService(db, { now, notify }) {
       if (balance(learnerId) < credits) throw new HttpError(409, `This class costs ${credits} credits and you have ${balance(learnerId)}. Teach someone to earn more.`);
       checkClash([learnerId], c.starts_at, c.minutes, 0, learnerId);
       const { lastInsertRowid } = db.prepare(`INSERT INTO sessions
-        (learner_id, teacher_id, skill_id, proposed_by, starts_at, minutes, credits, place, note, status, created_at, class_id)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', 'accepted', ?, ?)`)
-        .run(learnerId, c.teacher_id, c.skill_id, learnerId, c.starts_at, c.minutes, credits, c.place, now(), c.id);
+        (learner_id, teacher_id, skill_id, proposed_by, starts_at, minutes, credits, place, note, status, created_at, class_id, reminded)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', 'accepted', ?, ?, ?)`)
+        .run(learnerId, c.teacher_id, c.skill_id, learnerId, c.starts_at, c.minutes, credits, c.place, now(), c.id, reminderStage(c.starts_at - now()));
       entry(learnerId, -credits, 'spent', Number(lastInsertRowid));
       notify(c.teacher_id, `${nameOf(learnerId)} joined your class “${c.title}”`, '/classes');
     });
@@ -270,6 +276,34 @@ export function sessionService(db, { now, notify }) {
     }
   }
 
+  /** Tells people about confirmed sessions a day and an hour before they start, once each. */
+  function remind() {
+    const wants = (userId) => db.prepare('SELECT reminders FROM users WHERE id = ?').get(userId).reminders;
+    const tell = (userId, body, link) => { if (wants(userId)) notify(userId, body, link); };
+    const soon = (table, status) => db.prepare(`SELECT * FROM ${table} WHERE status = '${status}' AND reminded < 2 AND starts_at > ?1
+      AND starts_at <= ?1 + CASE reminded WHEN 0 THEN ${24 * HOUR} ELSE ${HOUR} END`).all(now());
+    const done = (table, row) => db.prepare(`UPDATE ${table} SET reminded = ? WHERE id = ?`).run(reminderStage(row.starts_at - now()), row.id);
+    const sessionsDue = soon('sessions', 'accepted'), classesDue = soon('classes', 'open');
+    if (!sessionsDue.length && !classesDue.length) return;
+    tx(db, () => {
+      for (const s of sessionsDue) {
+        done('sessions', s);
+        const when = until(s.starts_at - now());
+        if (s.class_id) {
+          tell(s.learner_id, `Your class “${db.prepare('SELECT title FROM classes WHERE id = ?').get(s.class_id).title}” starts ${when}`, '/classes');
+          continue;
+        }
+        for (const userId of [s.learner_id, s.teacher_id]) tell(userId, `Your ${skillOf(s.skill_id)} session with ${nameOf(otherId(s, userId))} starts ${when}`, '/sessions');
+      }
+      // The teacher hears once for the class, not once for every seat.
+      for (const c of classesDue) {
+        done('classes', c);
+        const { n } = db.prepare("SELECT COUNT(*) AS n FROM sessions WHERE class_id = ? AND status = 'accepted'").get(c.id);
+        if (n) tell(c.teacher_id, `Your class “${c.title}” starts ${until(c.starts_at - now())}, with ${n} ${n === 1 ? 'learner' : 'learners'}`, '/classes');
+      }
+    });
+  }
+
   /** Expires unanswered proposals and pays out finished sessions nobody confirmed. */
   function settle() {
     tx(db, () => {
@@ -287,5 +321,5 @@ export function sessionService(db, { now, notify }) {
     });
   }
 
-  return { create, act, settle, balance, entry, declineOffers, resolve, withdrawPending, endAll, checkTime, checkClash, joinClass, cancelClass };
+  return { create, act, settle, remind, balance, entry, declineOffers, resolve, withdrawPending, endAll, checkTime, checkClash, joinClass, cancelClass };
 }

@@ -47,6 +47,7 @@ function ClassCard({ c }: { c: GroupClass }) {
       <div className="mt-auto flex flex-wrap gap-2 pt-5">
         {!inClass && left > 0 && !started && <button className="btn-primary" disabled={busy} onClick={() => run(() => api('POST', `/classes/${c.id}/join`), "You're in. See you there")}>Join for {plural(c.credits, 'credit')}</button>}
         {inClass && !c.place && callIsOpen(c, now) && <Link to={`/call/c${c.id}`} className="btn-primary">Join call</Link>}
+        {inClass && !started && <a href={`/api/classes/${c.id}/calendar`} download className="btn-plain">Add to calendar</a>}
         {inClass && !started && <button className="btn-danger" onClick={() => setAsking(true)}>{c.mine ? 'Cancel class' : 'Leave class'}</button>}
       </div>
       <div className="mt-3 empty:hidden"><ErrorNote>{error}</ErrorNote></div>

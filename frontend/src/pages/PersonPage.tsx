@@ -24,7 +24,7 @@ export default function PersonPage() {
   return (
     <>
       <div className="card flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
-        <Avatar name={person.name} size="lg" />
+        <Avatar name={person.name} photo={person.photo} size="lg" />
         <div className="min-w-0 flex-1">
           <h1 className="break-words text-2xl font-semibold">{person.name}</h1>
           {person.college && <p className="mt-0.5 text-gray-700">{person.college}</p>}
@@ -66,7 +66,7 @@ export default function PersonPage() {
                   <li key={r.id} className="py-4">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                       <span><PersonLink id={r.reviewerId} name={r.reviewerName} /> <span className="text-gray-600">{r.asTeacher ? 'learned' : 'taught'} {r.skill}, {date(r.createdAt)}</span></span>
-                      <span role="img" aria-label={`${r.rating} out of 5 stars`}><span className="text-amber-500">{'★'.repeat(r.rating)}</span><span className="text-gray-300">{'★'.repeat(5 - r.rating)}</span></span>
+                      <span role="img" aria-label={`${r.rating} out of 5 stars`}><span className="text-amber-600">{'★'.repeat(r.rating)}</span><span className="text-gray-300">{'★'.repeat(5 - r.rating)}</span></span>
                     </div>
                     {r.comment && <p className="mt-2 break-words text-gray-700">{r.comment}</p>}
                     {me.adminTasks !== null && <button className="mt-2 text-sm font-semibold text-red-700 hover:underline" disabled={busy} onClick={() => { if (window.confirm('Remove this review for good?')) run(() => api('POST', `/admin/reviews/${r.id}/remove`), 'Review removed'); }}>Remove review</button>}

@@ -148,7 +148,8 @@ function Members({ ask }: { ask: (a: Ask) => void }) {
                   <td className="px-4 py-3 text-gray-700">{u.email}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-gray-700">{date(u.createdAt)}</td>
                   <td className="px-4 py-3">{u.suspended ? <Badge tone="red">Suspended</Badge> : u.isAdmin ? <Badge tone="blue">Admin</Badge> : u.verified ? <Badge tone="green">Active</Badge> : <Badge tone="amber">Email not confirmed</Badge>}</td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="space-x-4 whitespace-nowrap px-4 py-3 text-right">
+                    {u.photo && <button className="link" onClick={() => ask({ title: `Remove ${u.name}'s photo?`, text: 'Their initials are shown instead. They can add another photo.', button: 'Remove photo', path: `/admin/users/${u.id}/remove-photo`, done: 'Photo removed' })}>Remove photo</button>}
                     {u.suspended ? <button className="link" onClick={() => ask({ title: `Restore ${u.name}?`, text: 'They will be able to sign in and be found again.', button: 'Restore account', path: `/admin/users/${u.id}/restore`, done: `${u.name} is restored` })}>Restore</button>
                       : !u.isAdmin && <button className="font-semibold text-red-700 hover:underline" onClick={() => ask(suspend(u.id, u.name))}>Suspend</button>}
                   </td>

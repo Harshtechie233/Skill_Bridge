@@ -1,6 +1,7 @@
 import express from 'express';
 import { tx } from './db.js';
 import { HttpError, id, oneOf, text } from './util.js';
+import { adminPhotoRoute } from './photos.js';
 import { adminCommunityRoutes } from './community.js';
 
 /** Moderation: reports, disputed sessions and accounts. Mounted behind sign-in. */
@@ -13,6 +14,7 @@ export function adminRoutes(db, { now, sessions, signOutEverywhere }) {
   });
 
   adminCommunityRoutes(router, { db, now });
+  adminPhotoRoute(router, { db });
 
   router.get('/overview', (_req, res) => {
     const n = (sql, ...args) => db.prepare(`SELECT COUNT(*) AS n FROM ${sql}`).get(...args).n;
@@ -61,7 +63,7 @@ export function adminRoutes(db, { now, sessions, signOutEverywhere }) {
     const q = text(req.query.q, 'Search', { max: 100 });
     const like = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
     res.json(db.prepare(`SELECT id, name, email, created_at AS createdAt, verified_at IS NOT NULL AS verified,
-        suspended_at IS NOT NULL AS suspended, is_admin AS isAdmin
+        suspended_at IS NOT NULL AS suspended, is_admin AS isAdmin, photo
       FROM users WHERE deleted_at IS NULL AND (name LIKE :like ESCAPE '\\' OR email LIKE :like ESCAPE '\\')
       ORDER BY suspended_at IS NULL, id DESC LIMIT 50`).all({ like }));
   });
