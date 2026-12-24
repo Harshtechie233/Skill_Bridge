@@ -1,3 +1,62 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  html {
+    @apply bg-gray-50 text-gray-900 antialiased;
+  }
+  h1, h2, h3 {
+    @apply tracking-tight;
+  }
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-brand-600;
+  }
+  dialog::backdrop {
+    background: rgb(16 24 40 / 0.55);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Blocks rise as they scroll into view. Browsers without scroll timelines just show them. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .rise { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+    @keyframes rise { from { transform: translateY(56px); opacity: 0.35; } }
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-brand-600 text-white shadow-card hover:bg-brand-700;
+  }
+  .btn-plain {
+    @apply btn border border-gray-300 bg-white text-gray-700 shadow-card hover:bg-gray-50 hover:text-gray-900;
+  }
+  .btn-danger {
+    @apply btn border border-red-300 bg-white text-red-700 shadow-card hover:bg-red-50;
+  }
+  .card {
+    @apply rounded-xl border border-gray-200 bg-white p-5 shadow-card;
+  }
+  .card-link {
+    @apply card transition-colors hover:border-brand-300 hover:bg-brand-50/30;
+  }
+  .input {
+    @apply block min-h-10 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base text-gray-900 shadow-card placeholder:text-gray-500 focus:border-brand-600 focus:outline focus:outline-1 focus:outline-offset-0 focus:outline-brand-600 sm:text-sm;
+  }
+  .link {
+    @apply font-semibold text-brand-700 underline-offset-2 hover:underline;
+  }
+  .prose-page {
+    @apply space-y-4 leading-7 text-gray-700 [&_a]:font-semibold [&_a]:text-brand-700 [&_a]:underline [&_h2]:pt-6 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-gray-900 [&_li]:ml-5 [&_li]:list-disc [&_ul]:space-y-2;
+  }
+}
